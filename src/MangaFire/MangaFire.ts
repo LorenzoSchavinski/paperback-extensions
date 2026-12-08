@@ -9,7 +9,7 @@ import { DiscoveryPage, createDiscoveryPage } from '../shared/discovery/Page'
 import { loadDiscoverySections } from '../shared/discovery/Sections'
 
 export const MangaFireInfo: SourceInfo = {
-  name: 'MangaFire', version: '0.3.8', icon: 'mangafire.png', author: 'Lorenzo',
+  name: 'MangaFire', version: '0.3.9', icon: 'mangafire.png', author: 'Lorenzo',
   description: 'Self-owned MangaFire source', websiteBaseURL: 'https://mangafire.to',
   contentRating: ContentRating.MATURE, sourceTags: [],
   intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED
@@ -79,20 +79,21 @@ export class MangaFire extends Source {
 
   async getChapters(mangaId: string): Promise<Chapter[]> {
     const hid = mangaFireHid(mangaId)
-    const found = new Map<string, Chapter>()
+    const found = new Map<string, ReturnType<typeof mangaFireChapter>>()
     for (let page = 1; page <= 250; page++) {
       const list = mangaFireList(await this.api(`/titles/${hid}/chapters`, { language: 'en', sort: 'number', order: 'desc', limit: 200, page }))
       if (list.page !== page || list.lastPage > 250) throw new Error('MangaFire chapter pagination did not finish')
       const before = found.size
       for (const item of list.items) {
         const chapter = mangaFireChapter(item, mangaId)
-        if (!found.has(chapter.id)) found.set(chapter.id, App.createChapter(chapter))
+        if (!found.has(chapter.id)) found.set(chapter.id, chapter)
       }
       if (list.hasNext && found.size === before) throw new Error('MangaFire repeated an empty or duplicate chapter page')
       if (!list.hasNext) {
         if (!found.size) throw new Error('MangaFire has no English chapters for this manga')
         if (found.size !== list.total) throw new Error(`Incomplete MangaFire chapter list: ${found.size} of ${list.total}`)
         return [...found.values()].sort((a, b) => b.chapNum - a.chapNum)
+          .map((chapter, index, chapters) => App.createChapter({ ...chapter, sortingIndex: chapters.length - index }))
       }
     }
     throw new Error('MangaFire chapter pagination exceeded its limit')

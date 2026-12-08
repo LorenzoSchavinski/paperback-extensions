@@ -75,7 +75,7 @@ export abstract class HtmlSource extends Source {
       path = nextDocumentPage(this.cheerio, body, url, this.config.base)
     }
     return [...found.values()].sort((a, b) => b.chapNum - a.chapNum)
-      .map(chapter => App.createChapter({...chapter, langCode: 'en'}))
+      .map((chapter, index, chapters) => App.createChapter({...chapter, langCode: 'en', sortingIndex: chapters.length - index}))
   }
 
   async getChapterDetails(mangaId: string, chapterId: string): Promise<ChapterDetails> {
