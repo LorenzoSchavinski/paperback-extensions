@@ -14,7 +14,7 @@ import { isLycanGenre, lycanGenres } from './Genres'
 const lycanHeaders = { Accept: 'application/json,text/html;q=0.9,*/*;q=0.8', Referer: LYCAN_BASE + '/' }
 
 export const LycanToonsInfo: SourceInfo = {
-  name: 'LycanToons', version: '0.2.6', icon: 'lycantoons.png', author: 'Lorenzo',
+  name: 'LycanToons', version: '0.2.7', icon: 'lycantoons.png', author: 'Lorenzo',
   description: 'Portuguese manga and webtoons from LycanToons', websiteBaseURL: LYCAN_BASE,
   contentRating: ContentRating.MATURE, sourceTags: [],
   intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED
@@ -25,7 +25,7 @@ export class LycanToons extends Source {
   private readonly chapters = new DiscoveryCache<LycanChapter[]>()
   private readonly documents = new DiscoveryCache<string>()
   requestManager = App.createRequestManager({
-    requestsPerSecond: 4, requestTimeout: 25000,
+    requestsPerSecond: 2, requestTimeout: 25000,
     interceptor: {
       interceptRequest: async (request: Request): Promise<Request> => {
         request.headers = { ...(request.headers || {}), ...await this.requestHeaders() }
@@ -43,8 +43,10 @@ export class LycanToons extends Source {
 
   private async request(path: string, body?: Record<string, unknown>): Promise<string> {
     const url = sourceDocumentUrl(path, LYCAN_BASE)
+    // the site refuses its own page and api requests without this header (per the keiyoushi extension)
+    const headers = { 'Sec-Fetch-Site': 'same-origin', ...(body ? { 'Content-Type': 'application/json' } : {}) }
     const response = await this.requestManager.schedule(App.createRequest({ url, method: body ? 'POST' : 'GET',
-      headers: body ? { 'Content-Type': 'application/json' } : undefined, data: body ? JSON.stringify(body) : undefined }), 1)
+      headers, data: body ? JSON.stringify(body) : undefined }), 1)
     const html = typeof response.data === 'string' ? response.data : JSON.stringify(response.data ?? '')
     assertReadableDocument(this.cheerio, html, response.status, url, response.headers)
     return html
@@ -85,8 +87,8 @@ export class LycanToons extends Source {
   }
   async getChapters(mangaId: string): Promise<Chapter[]> {
     const path = `/series/${lycanSlug(mangaId)}`
-    return (await this.loadChapters(mangaId)).filter(chapter => !lycanLocked(chapter)).map(chapter => App.createChapter({
-      id: `${path}/${chapter.number}`, chapNum: chapter.number,
+    return (await this.loadChapters(mangaId)).filter(chapter => !lycanLocked(chapter)).map((chapter, index, chapters) => App.createChapter({
+      id: `${path}/${chapter.number}`, chapNum: chapter.number, sortingIndex: chapters.length - index,
       name: [`Capítulo ${chapter.number}`, chapter.title].filter(Boolean).join(': '), langCode: 'pt', time: new Date(chapter.createdAt)
     }))
   }

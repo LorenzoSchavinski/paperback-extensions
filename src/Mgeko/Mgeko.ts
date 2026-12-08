@@ -10,7 +10,7 @@ import { DiscoveryPage, createDiscoveryPage } from '../shared/discovery/Page'
 import { loadDiscoverySections } from '../shared/discovery/Sections'
 
 export const MgekoInfo: SourceInfo = {
-  name: 'Mgeko', version: '0.3.8', icon: 'mgeko.png', author: 'Lorenzo',
+  name: 'Mgeko', version: '0.3.9', icon: 'mgeko.png', author: 'Lorenzo',
   description: 'Self-owned Mgeko source', websiteBaseURL: 'https://www.mgeko.cc',
   contentRating: ContentRating.MATURE, sourceTags: [],
   intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED
@@ -94,6 +94,6 @@ export class Mgeko extends HtmlSource {
     const { body, url } = await this.getHtml(`${mangaId.replace(/\/$/, '')}/all-chapters/`)
     const chapters = parseMgekoChapters(this.cheerio, body, url)
     if (!chapters.length) throw new Error(`No Mgeko chapter list found at ${url}`)
-    return chapters.map(chapter => App.createChapter({ ...chapter, langCode: 'en' }))
+    return chapters.map((chapter, index) => App.createChapter({ ...chapter, langCode: 'en', sortingIndex: chapters.length - index }))
   }
 }

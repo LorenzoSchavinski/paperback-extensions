@@ -10,7 +10,7 @@ import { NEXUS_BASE, nexusSlug, nexusList, nexusManga, nexusChapterId, nexusPage
 import { nexusSections, nexusFilters, nexusTagSections } from './Browsing'
 
 export const NexusToonsInfo: SourceInfo = {
-  name: 'NexusToons', version: '0.2.2', icon: 'nexustoons.png', author: 'Lorenzo',
+  name: 'NexusToons', version: '0.2.3', icon: 'nexustoons.png', author: 'Lorenzo',
   description: 'Portuguese manga and webtoons from NexusToons', websiteBaseURL: NEXUS_BASE,
   contentRating: ContentRating.MATURE, sourceTags: [],
   intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS
@@ -70,8 +70,8 @@ export class NexusToons extends Source {
   async getChapters(mangaId: string): Promise<Chapter[]> {
     const slug = encodeURIComponent(nexusSlug(mangaId))
     const manga = await this.loadManga(mangaId)
-    return manga.chapters.filter(chapter => chapter.available).map(chapter => App.createChapter({
-      id: `/ler/${slug}/${chapter.id}`, chapNum: chapter.number, langCode: 'pt',
+    return manga.chapters.filter(chapter => chapter.available).map((chapter, index, chapters) => App.createChapter({
+      id: `/ler/${slug}/${chapter.id}`, chapNum: chapter.number, sortingIndex: chapters.length - index, langCode: 'pt',
       name: [`Capítulo ${chapter.number}`, chapter.title].filter(Boolean).join(': '), time: new Date(chapter.createdAt)
     }))
   }
