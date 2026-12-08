@@ -3,7 +3,7 @@
   Request, Response
 } from '@paperback/types'
 import { SiteConfig } from './Config'
-import { absoluteUrl, normalizeText, sourceDocumentUrl } from './Urls'
+import { normalizeText, sourceDocumentUrl } from './Urls'
 import { assertReadableDocument } from './html/Document'
 import { imageUrl } from './html/Images'
 import { mangaCards } from './html/Catalog'
@@ -51,7 +51,7 @@ export abstract class HtmlSource extends Source {
     const $ = this.cheerio.load(body)
     const title = normalizeText($('h1').first().text() || $('meta[property="og:title"]').attr('content') || $('title').first().text())
     if (!title) throw new Error(`Could not parse manga title for ${url}`)
-    const image = absoluteUrl($('meta[property="og:image"]').attr('content'), url) || imageUrl($(this.config.cover).first(), url)
+    const image = imageUrl($(this.config.cover).first(), url)
     const desc = normalizeText($(this.config.description).first().text() || $('meta[name="description"]').attr('content'))
     return App.createSourceManga({
       id: mangaId,
