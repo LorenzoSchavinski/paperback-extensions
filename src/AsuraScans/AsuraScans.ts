@@ -11,7 +11,7 @@ import { nextDocumentPage } from '../shared/html/Pagination'
 import { createDiscoveryPage } from '../shared/discovery/Page'
 
 export const AsuraScansInfo: SourceInfo = {
-  name: 'AsuraScans', version: '0.3.9', icon: 'asura.png', author: 'Lorenzo',
+  name: 'AsuraScans', version: '0.3.10', icon: 'asura.png', author: 'Lorenzo',
   description: 'Self-owned AsuraScans source', websiteBaseURL: 'https://asurascans.com',
   contentRating: ContentRating.MATURE, sourceTags: [],
   intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED
@@ -26,7 +26,7 @@ const config: SiteConfig = {
   chapterPath: /^\/comics\/[^/]+\/chapter\/[^/]+$/i,
   reader: 'img[data-page-index][alt^="Page "]',
   readerMustHaveAltPage: true,
-  cover: '#mobile-cover-img, img[src*="/covers/"]',
+  cover: '#cover-viewer-img',
   description: '#description-text',
 }
 interface DiscoveryMetadata { page?: number; previousIds?: string[]; title?: string; genres?: string[] }
