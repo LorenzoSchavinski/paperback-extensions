@@ -35,7 +35,7 @@ export function mgekoBrowsePage(cheerio: CheerioAPI, value: unknown, requestedPa
 }
 
 export function mgekoGenres(cheerio: CheerioAPI, html: string) {
-  const list = cheerio.load(html)('#inkGenres').text()
+  const list = cheerio.load(html)('#inkGenres').html()
   if (!list) throw new Error('Mgeko genre filters were not found')
   const genres = JSON.parse(list) as unknown
   if (!Array.isArray(genres) || !genres.length || genres.some(genre => typeof genre !== 'string' || !normalizeText(genre))) throw new Error('Invalid Mgeko genre filters')

@@ -10,7 +10,7 @@ import { DiscoveryPage, createDiscoveryPage } from '../shared/discovery/Page'
 import { loadDiscoverySections } from '../shared/discovery/Sections'
 
 export const MgekoInfo: SourceInfo = {
-  name: 'Mgeko', version: '0.3.11', icon: 'mgeko.png', author: 'Lorenzo',
+  name: 'Mgeko', version: '0.3.12', icon: 'mgeko.png', author: 'Lorenzo',
   description: 'Self-owned Mgeko source', websiteBaseURL: 'https://www.mgeko.cc',
   contentRating: ContentRating.MATURE, sourceTags: [],
   intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED

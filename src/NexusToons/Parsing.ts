@@ -16,6 +16,10 @@ function image(value: unknown): string {
   if (!url) throw new Error('Missing NexusToons image URL')
   return url
 }
+function cover(value: unknown): string {
+  // Some titles are listed without a cover.
+  return value === null ? '' : image(value)
+}
 export function nexusSlug(mangaId: string): string {
   const path = pageId(sourceDocumentUrl(mangaId, NEXUS_BASE), NEXUS_BASE)
   const match = /^\/manga\/([^/]+)$/.exec(path)
@@ -30,7 +34,7 @@ function nexusCard(value: unknown) {
   nexusSlug(mangaId)
   const title = text(item.title)
   if (!title) throw new Error('Missing NexusToons title')
-  return { mangaId, title, image: image(item.coverImage) }
+  return { mangaId, title, image: cover(item.coverImage) }
 }
 export function nexusList(value: unknown, page: number, previousIds?: string[]) {
   const data = object(value)
@@ -96,7 +100,7 @@ export function nexusManga(value: unknown, mangaId: string) {
     ['Editora', text(data.publisher)], ['Estúdio', text(data.studio)], ['Volumes', typeof data.volumes === 'number' && data.volumes > 0 ? String(data.volumes) : ''],
     ['Site oficial', absoluteUrl(text(data.officialLink), NEXUS_BASE)]
   ].filter(([, value]) => value))
-  return { id, chapters, titles: [...new Set([title, ...alternateTitles(data.alternativeTitles)])], image: image(data.coverImage), desc: text(data.description),
+  return { id, chapters, titles: [...new Set([title, ...alternateTitles(data.alternativeTitles)])], image: cover(data.coverImage), desc: text(data.description),
     author: text(data.author), artist: text(data.artist), status: states[text(data.status)] || 'UNKNOWN', genres, additionalInfo,
     banner: absoluteUrl(text(data.bannerImage), NEXUS_BASE) || undefined,
     rating: typeof data.rating === 'number' && Number.isFinite(data.rating) ? data.rating : undefined }

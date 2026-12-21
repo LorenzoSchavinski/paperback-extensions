@@ -10,7 +10,7 @@ import { NEXUS_BASE, nexusSlug, nexusList, nexusManga, nexusChapterId, nexusPage
 import { nexusSections, nexusFilters, nexusTagSections } from './Browsing'
 
 export const NexusToonsInfo: SourceInfo = {
-  name: 'NexusToons', version: '0.2.4', icon: 'nexustoons.png', author: 'Lorenzo',
+  name: 'NexusToons', version: '0.2.5', icon: 'nexustoons.png', author: 'Lorenzo',
   description: 'Portuguese manga and webtoons from NexusToons', websiteBaseURL: NEXUS_BASE,
   contentRating: ContentRating.MATURE, sourceTags: [],
   intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS
