@@ -53,9 +53,17 @@ export abstract class HtmlSource extends Source {
     if (!title) throw new Error(`Could not parse manga title for ${url}`)
     const image = imageUrl($(this.config.cover).first(), url)
     const desc = normalizeText($(this.config.description).first().text() || $('meta[name="description"]').attr('content'))
+    const text = (selector: string) => [...new Set($(selector).map((_, element) => normalizeText($(element).text())).get().filter(Boolean))].join(', ')
+    const { author, artist, status, genres } = this.config
+    const tags = $(genres.selector).get().map(element => ({
+      id: normalizeText($(element).attr('href')?.split(genres.parameter + '=')[1]?.split('&')[0]), label: normalizeText($(element).text())
+    })).filter(tag => tag.id && tag.label)
     return App.createSourceManga({
       id: mangaId,
-      mangaInfo: App.createMangaInfo({titles: [title], image, desc, status: 'UNKNOWN', tags: []})
+      mangaInfo: App.createMangaInfo({
+        titles: [title], image, desc, author: text(author), artist: artist && text(artist), status: normalizeText($(status).first().text()).toUpperCase() || 'UNKNOWN',
+        tags: tags.length ? [App.createTagSection({ id: 'genres', label: 'Genres', tags: tags.map(tag => App.createTag(tag)) })] : []
+      })
     })
   }
 

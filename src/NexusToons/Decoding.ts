@@ -1,26 +1,11 @@
+import { base64Bytes } from '../shared/Base64'
+
 /**
  * Reimplements the public NexusToons client response format, inspected 2026-10-16.
  * Fixed keys are SHA-256(`_orion_key_${index}_v2_OrionNexus2025CryptoKey!Secure`),
  * computed during development. No runtime hashing or browser APIs are needed.
  * Format attribution: https://nexustoons.com/assets/index-C5k-fnOg.js
  */
-const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
-
-function base64Bytes(value: string): Uint8Array {
-  const encoded = value.replace(/[\t\n\f\r ]/g, '')
-  const input = encoded.replace(/=+$/, '')
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(encoded) || input.length % 4 === 1 ||
-    (encoded.length !== input.length && encoded.length % 4 !== 0)) throw new Error('Invalid NexusToons base64 response')
-  const bytes = new Uint8Array(Math.floor(input.length * 6 / 8))
-  let bits = 0, count = 0, position = 0
-  for (const character of input) {
-    bits = (bits << 6) | alphabet.indexOf(character)
-    count += 6
-    if (count >= 8) { count -= 8; bytes[position++] = (bits >>> count) & 255 }
-  }
-  return bytes
-}
-
 const keys = [
   '7kf+IBxFkp25yakhLZw4VxllpDMmMj1jpI9grCmv69Y=',
   '5oCCzdhuX1k2XDHlMlkydiPDk7dSzXn16/SmwBzl2qU=',

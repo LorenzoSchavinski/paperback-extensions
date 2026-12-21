@@ -10,15 +10,16 @@ export const mangaFireSections = [
 ] as const
 
 export function mangaFireTrendingCards(value: unknown) {
-  const data = value as { items?: unknown[] }
-  if (!data || !Array.isArray(data.items)) throw new Error('Invalid MangaFire trending response')
-  return data.items.map(mangaFireCard)
+  const response = value as { data?: unknown[] }
+  if (!Array.isArray(response?.data)) throw new Error('Invalid MangaFire trending response')
+  return response.data.map(mangaFireCard)
 }
 
 export function mangaFireGenres(value: unknown) {
-  const response = value as { data?: { genres?: { id: number; name: string }[] } }
-  const genres = response?.data?.genres
-  if (!Array.isArray(genres) || genres.some(item => !Number.isInteger(item.id) || item.id < 1 || !item.name)) {
+  const options = (value as { data?: Record<string, { id: number; name: string }[]> })?.data
+  // The website accepts the ids of all three groups in its genre parameters.
+  const genres = ['genres', 'themes', 'demographics'].flatMap(group => options?.[group] ?? [])
+  if (!options?.genres?.length || genres.some(item => !Number.isInteger(item.id) || item.id < 1 || !item.name)) {
     throw new Error('Invalid MangaFire genre filters')
   }
   return genres.map(item => ({ id: String(item.id), label: item.name }))

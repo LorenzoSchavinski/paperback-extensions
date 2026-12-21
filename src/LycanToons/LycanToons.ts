@@ -14,7 +14,7 @@ import { isLycanGenre, lycanGenres } from './Genres'
 const lycanHeaders = { Accept: 'application/json,text/html;q=0.9,*/*;q=0.8', Referer: LYCAN_BASE + '/' }
 
 export const LycanToonsInfo: SourceInfo = {
-  name: 'LycanToons', version: '0.2.7', icon: 'lycantoons.png', author: 'Lorenzo',
+  name: 'LycanToons', version: '0.2.8', icon: 'lycantoons.png', author: 'Lorenzo',
   description: 'Portuguese manga and webtoons from LycanToons', websiteBaseURL: LYCAN_BASE,
   contentRating: ContentRating.MATURE, sourceTags: [],
   intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED

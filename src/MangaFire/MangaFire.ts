@@ -1,6 +1,7 @@
 import { Source, SourceInfo, SourceIntents, ContentRating, Request, Response, SearchRequest, PagedResults, SourceManga, Chapter, ChapterDetails, HomeSection } from '@paperback/types'
 import { normalizeText, sourceDocumentUrl } from '../shared/Urls'
-import { mangaFireApiUrl } from './Signing'
+import { mangaFireApiUrl, mangaFireDecrypted } from './Signing'
+import { SiteKeys, mangaFireScriptUrl, mangaFireSiteKeys } from './SiteKeys'
 import { mangaFireSections, mangaFireTrendingCards, mangaFireGenres } from './Browsing'
 import { MANGAFIRE_BASE, mangaFireHid, mangaFireChapterId, mangaFireList, mangaFireCard, mangaFireDetails, mangaFireChapter, mangaFirePages } from './Parsing'
 import { DiscoveryCache } from '../shared/discovery/Cache'
@@ -9,14 +10,31 @@ import { DiscoveryPage, createDiscoveryPage } from '../shared/discovery/Page'
 import { loadDiscoverySections } from '../shared/discovery/Sections'
 
 export const MangaFireInfo: SourceInfo = {
-  name: 'MangaFire', version: '0.3.9', icon: 'mangafire.png', author: 'Lorenzo',
+  name: 'MangaFire', version: '0.4.0', icon: 'mangafire.png', author: 'Lorenzo',
   description: 'Self-owned MangaFire source', websiteBaseURL: 'https://mangafire.to',
   contentRating: ContentRating.MATURE, sourceTags: [],
   intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED
 }
+
+function assertMangaFireAccess(response: Response, target: string): void {
+  if (response.status === 403) throw new Error('MangaFire rejected this request. It may want a browser check, or its request signature changed. Open the source website in Paperback, then retry.')
+  if (response.status === 404) throw new Error(`MangaFire no longer has ${target}. Refresh this manga and its chapter list.`)
+  if (response.status < 200 || response.status >= 300) throw new Error(`MangaFire HTTP ${response.status} at ${target}`)
+}
+
+function mangaFireEncrypted(response: Response): boolean {
+  return Object.entries(response.headers ?? {}).some(([name, value]) => name.toLowerCase() === 'x-enc' && String(value) === '1')
+}
+
+function responseBytes(response: Response): Uint8Array {
+  if (!response.rawData) throw new Error('Paperback did not provide the MangaFire response bytes')
+  return Uint8Array.from(App.createByteArray(response.rawData))
+}
+
 export class MangaFire extends Source {
   private readonly discovery = new DiscoveryCache<DiscoveryPage>()
   private readonly genres = new GenreCache(MANGAFIRE_BASE)
+  private keys?: Promise<SiteKeys>
   requestManager = App.createRequestManager({
     requestsPerSecond: 6, requestTimeout: 25000,
     interceptor: {
@@ -31,11 +49,36 @@ export class MangaFire extends Source {
   async getCloudflareBypassRequestAsync(): Promise<Request> { return App.createRequest({ url: MANGAFIRE_BASE, method: 'GET' }) }
 
   protected async api(path: string, parameters: Record<string, string | number> = {}): Promise<unknown> {
-    const response = await this.requestManager.schedule(App.createRequest({ url: mangaFireApiUrl(path, parameters), method: 'GET' }), 1)
-    if (response.status === 403) throw new Error('MangaFire rejected this request. Its public request signature or browser access requirements may have changed. Open the source website in Paperback, then retry.')
-    if (response.status < 200 || response.status >= 300) throw new Error(`MangaFire API HTTP ${response.status} at ${path}`)
-    if (typeof response.data !== 'string') return response.data
-    try { return JSON.parse(response.data) as unknown } catch (_) { throw new Error(`MangaFire returned a browser challenge or invalid JSON at ${path}`) }
+    const pending = this.siteKeys()
+    let keys = await pending
+    let response = await this.get(mangaFireApiUrl(path, parameters, keys))
+    // The website replaces its keys daily, so a running app can hold retired ones.
+    if (response.status === 403 && response.data?.includes('"key_retired"')) {
+      if (this.keys === pending) this.keys = undefined
+      keys = await this.siteKeys()
+      response = await this.get(mangaFireApiUrl(path, parameters, keys))
+    }
+    assertMangaFireAccess(response, path)
+    const body = mangaFireEncrypted(response) ? mangaFireDecrypted(responseBytes(response), keys) : response.data ?? ''
+    try { return JSON.parse(body) as unknown } catch (_) { throw new Error(`MangaFire returned a browser challenge or invalid JSON at ${path}`) }
+  }
+
+  private get(url: string): Promise<Response> { return this.requestManager.schedule(App.createRequest({ url, method: 'GET' }), 1) }
+
+  private siteKeys(): Promise<SiteKeys> {
+    if (this.keys) return this.keys
+    const pending = this.loadSiteKeys()
+    this.keys = pending
+    pending.catch(() => { if (this.keys === pending) this.keys = undefined })
+    return pending
+  }
+
+  private async loadSiteKeys(): Promise<SiteKeys> {
+    const home = await this.get(MANGAFIRE_BASE + '/')
+    assertMangaFireAccess(home, 'the home page')
+    const script = await this.get(mangaFireScriptUrl(home.data ?? ''))
+    assertMangaFireAccess(script, 'the signing script')
+    return mangaFireSiteKeys(script.data ?? '')
   }
 
   async getSearchResults(query: SearchRequest, metadata: { page?: number; previousIds?: string[]; query?: SearchRequest } | undefined): Promise<PagedResults> {
@@ -81,8 +124,8 @@ export class MangaFire extends Source {
     const hid = mangaFireHid(mangaId)
     const found = new Map<string, ReturnType<typeof mangaFireChapter>>()
     for (let page = 1; page <= 250; page++) {
-      const list = mangaFireList(await this.api(`/titles/${hid}/chapters`, { language: 'en', sort: 'number', order: 'desc', limit: 200, page }))
-      if (list.page !== page || list.lastPage > 250) throw new Error('MangaFire chapter pagination did not finish')
+      const list = mangaFireList(await this.api(`/titles/${hid}/chapters`, { language: 'en', order: 'desc', limit: 200, page, with_total: 1 }))
+      if (list.page !== page) throw new Error('MangaFire chapter pagination did not finish')
       const before = found.size
       for (const item of list.items) {
         const chapter = mangaFireChapter(item, mangaId)
@@ -118,7 +161,7 @@ export class MangaFire extends Source {
     const section = mangaFireSections.find(section => section.id === id)
     if (!section) throw new Error('Unknown MangaFire home section')
     const load = async () => id === 'daily'
-      ? { results: mangaFireTrendingCards(await this.api('/top-titles', { type: 'trending', days: 1, limit: 30 })) }
+      ? { results: mangaFireTrendingCards(await this.api('/titles/top', { type: 'trending', days: 1, limit: 30 })) }
       : this.catalogPage({ page, limit: 30, [`order[${section.order}]`]: 'desc' }, page, previousIds)
     return page > 1 ? await load() : await this.discovery.load(id, load)
   }

@@ -10,7 +10,7 @@ import { DiscoveryPage, createDiscoveryPage } from '../shared/discovery/Page'
 import { loadDiscoverySections } from '../shared/discovery/Sections'
 
 export const MgekoInfo: SourceInfo = {
-  name: 'Mgeko', version: '0.3.10', icon: 'mgeko.png', author: 'Lorenzo',
+  name: 'Mgeko', version: '0.3.11', icon: 'mgeko.png', author: 'Lorenzo',
   description: 'Self-owned Mgeko source', websiteBaseURL: 'https://www.mgeko.cc',
   contentRating: ContentRating.MATURE, sourceTags: [],
   intents: SourceIntents.MANGA_CHAPTERS | SourceIntents.HOMEPAGE_SECTIONS | SourceIntents.CLOUDFLARE_BYPASS_REQUIRED
@@ -22,8 +22,11 @@ const config: SiteConfig = {
   chapters: '.chapter-list a[href*="/reader/en/"]',
   chapterPath: /^\/reader\/en\/[^/]+$/i,
   reader: '#chapter-reader img',
-  cover: 'meta[property="og:image"]',
-  description: '.description'
+  cover: 'figure.cover img',
+  description: '.description',
+  author: '[itemprop="author"]',
+  status: '.header-stats span:has(small:contains("Status")) strong',
+  genres: { selector: '.categories a', parameter: 'genre_included' }
 }
 export class Mgeko extends HtmlSource {
   protected config = config

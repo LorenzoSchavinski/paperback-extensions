@@ -12,4 +12,9 @@ export interface SiteConfig {
   readonly readerMustHaveAltPage?: boolean
   readonly cover: string
   readonly description: string
+  readonly author: string
+  readonly artist?: string
+  readonly status: string
+  /** Links whose query parameter carries the id used by the genre search. */
+  readonly genres: { readonly selector: string; readonly parameter: string }
 }

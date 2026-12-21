@@ -35,12 +35,9 @@ export function mgekoBrowsePage(cheerio: CheerioAPI, value: unknown, requestedPa
 }
 
 export function mgekoGenres(cheerio: CheerioAPI, html: string) {
-  const $ = cheerio.load(html)
-  const tags = $('[data-group="include_genres"][data-value]').map((_, element) => {
-    const id = normalizeText($(element).attr('data-value'))
-    if (!id) throw new Error('Invalid Mgeko genre filter')
-    return { id, label: id }
-  }).get()
-  if (!tags.length) throw new Error('Mgeko genre filters were not found')
-  return tags
+  const list = cheerio.load(html)('#inkGenres').text()
+  if (!list) throw new Error('Mgeko genre filters were not found')
+  const genres = JSON.parse(list) as unknown
+  if (!Array.isArray(genres) || !genres.length || genres.some(genre => typeof genre !== 'string' || !normalizeText(genre))) throw new Error('Invalid Mgeko genre filters')
+  return (genres as string[]).map(normalizeText).map(genre => ({ id: genre, label: genre }))
 }

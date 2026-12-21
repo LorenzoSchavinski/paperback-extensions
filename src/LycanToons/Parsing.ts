@@ -67,6 +67,7 @@ export function lycanLocked(chapter: LycanChapter, now = Date.now()): boolean {
 export function lycanPages(value: unknown, chapter: LycanChapter): string[] {
   const data = object(value)
   if (data.id !== chapter.id || data.numero !== chapter.number) throw new Error('LycanToons returned a different chapter')
+  if (data.pageCount === 0) throw new Error('This LycanToons chapter has no images. Text novels cannot be read in Paperback.')
   if (!Array.isArray(data.pages) || !data.pages.length || data.pages.length !== integer(data.pageCount)) throw new Error('Incomplete LycanToons reader pages')
   const pages = data.pages.map(value => {
     const url = image(value)
